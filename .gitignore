@@ -1,0 +1,49 @@
+# Maven build output
+target/
+
+# Local settings with real passwords (only the example is committed)
+.env
+.env.*
+*.env
+!.env.example
+
+# Kubernetes secrets with real values (only *secret*.template.yaml is committed)
+*secret*.yaml
+*secret*.yml
+!*secret*.template.yaml
+!*secret*.template.yml
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+/out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+.factorypath
+/bin/
+
+# VS Code
+.vscode/
+
+# NetBeans
+/nbproject/
+/nbbuild/
+/nbdist/
+nbactions*.xml
+nb-configuration.xml
+
+# Logs
+*.log
+/logs/
+
+# Operating system files and editor backups
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+*~
+*.swp
