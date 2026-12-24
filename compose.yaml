@@ -1,0 +1,25 @@
+name: vulntrack
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+      DB_NAME: ${DB_NAME:?}
+      DB_OWNER_USER: ${DB_OWNER_USER:?}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_USER: ${DB_APP_USER:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Over TCP: during initialization PostgreSQL listens only on a local socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$DB_APP_USER\" -d \"$$DB_NAME\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  db-data:
