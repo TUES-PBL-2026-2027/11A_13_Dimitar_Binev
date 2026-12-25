@@ -9,3 +9,5 @@ spring:
     # Migrations run as the schema owner, not as the application user.
     user: ${DB_OWNER_USER}
     password: ${DB_OWNER_PASSWORD}
+    placeholders:
+      app_user: ${DB_APP_USER}
