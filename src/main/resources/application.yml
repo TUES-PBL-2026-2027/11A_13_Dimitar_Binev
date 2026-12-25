@@ -1,3 +1,11 @@
 spring:
   application:
     name: vulntrack
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:vulntrack}
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    # Migrations run as the schema owner, not as the application user.
+    user: ${DB_OWNER_USER}
+    password: ${DB_OWNER_PASSWORD}
