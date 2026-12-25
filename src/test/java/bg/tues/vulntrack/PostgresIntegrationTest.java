@@ -1,0 +1,46 @@
+package bg.tues.vulntrack;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * Starts the application against a real PostgreSQL 16, set up by the same init script as in Docker Compose.
+ * The container is shared by all integration tests and is removed when the test run ends.
+ */
+@SpringBootTest
+public abstract class PostgresIntegrationTest {
+
+    private static final String DB_NAME = "vulntrack";
+    private static final String OWNER_USER = "vulntrack_owner";
+    private static final String OWNER_PASSWORD = "test-owner";
+    private static final String APP_USER = "vulntrack_app";
+    private static final String APP_PASSWORD = "test-app";
+
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16")
+            .withEnv("DB_NAME", DB_NAME)
+            .withEnv("DB_OWNER_USER", OWNER_USER)
+            .withEnv("DB_OWNER_PASSWORD", OWNER_PASSWORD)
+            .withEnv("DB_APP_USER", APP_USER)
+            .withEnv("DB_APP_PASSWORD", APP_PASSWORD)
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath("docker/postgres/init.sql"),
+                    "/docker-entrypoint-initdb.d/init.sql");
+
+    static {
+        POSTGRES.start();
+    }
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("DB_HOST", POSTGRES::getHost);
+        registry.add("DB_PORT", () -> POSTGRES.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT));
+        registry.add("DB_NAME", () -> DB_NAME);
+        registry.add("DB_OWNER_USER", () -> OWNER_USER);
+        registry.add("DB_OWNER_PASSWORD", () -> OWNER_PASSWORD);
+        registry.add("DB_APP_USER", () -> APP_USER);
+        registry.add("DB_APP_PASSWORD", () -> APP_PASSWORD);
+    }
+}
