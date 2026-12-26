@@ -1,5 +1,6 @@
 package bg.tues.vulntrack.user;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -12,4 +13,16 @@ import org.springframework.validation.annotation.Validated;
 public record AdminProperties(
         @NotBlank @Email @Size(max = 100) String email,
         @NotBlank String password) {
+
+    /** Not a constraint on the password itself, because Spring Boot prints a rejected value in the log. */
+    @AssertTrue(message = Passwords.TOO_LONG)
+    public boolean isPasswordLengthValid() {
+        return Passwords.fitsBcrypt(password);
+    }
+
+    /** Without the password, so that it cannot reach the log. */
+    @Override
+    public String toString() {
+        return "AdminProperties[email=" + email + "]";
+    }
 }
