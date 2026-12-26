@@ -18,6 +18,19 @@ spring:
     password: ${DB_OWNER_PASSWORD}
     placeholders:
       app_user: ${DB_APP_USER}
+  session:
+    timeout: 8h
+    jdbc:
+      # The session tables come from Flyway too.
+      initialize-schema: never
+
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: strict
+        secure: ${COOKIE_SECURE:true}
 
 vulntrack:
   # The first ADMIN, created at startup if no user has this email.
