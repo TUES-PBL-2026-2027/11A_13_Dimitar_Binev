@@ -7,6 +7,9 @@ target/
 *.env
 !.env.example
 
+# Local Docker Compose changes, such as an open database port
+compose.override.yaml
+
 # Kubernetes secrets with real values (only *secret*.template.yaml is committed)
 *secret*.yaml
 *secret*.yml
