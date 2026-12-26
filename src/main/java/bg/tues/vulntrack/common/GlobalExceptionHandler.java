@@ -80,13 +80,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler
     public ResponseEntity<ProblemDetail> handleUnexpected(Exception e) {
         if (e instanceof ErrorResponse response) {
-            return ResponseEntity.status(response.getStatusCode())
+            HttpStatus status = HttpStatus.valueOf(response.getStatusCode().value());
+            return ResponseEntity.status(status)
                     .headers(response.getHeaders())
-                    .body(response.getBody());
+                    .body(problem(status, webErrorDetail(status)));
         }
         LOG.error("Unexpected error", e);
         return ResponseEntity.internalServerError()
                 .body(problem(HttpStatus.INTERNAL_SERVER_ERROR, "Възникна неочаквана грешка."));
+    }
+
+    private static String webErrorDetail(HttpStatus status) {
+        return switch (status) {
+            case NOT_FOUND -> "Няма такъв адрес.";
+            case METHOD_NOT_ALLOWED -> "Адресът не поддържа този метод.";
+            case NOT_ACCEPTABLE, UNSUPPORTED_MEDIA_TYPE -> "Форматът на данните не се поддържа.";
+            default -> "Заявката не може да бъде изпълнена.";
+        };
     }
 
     private static ProblemDetail problem(HttpStatus status, String detail) {

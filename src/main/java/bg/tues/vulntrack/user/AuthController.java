@@ -9,6 +9,7 @@ import org.springframework.security.authentication.AccountStatusException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -26,10 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, SessionAuthenticationStrategy sessionAuthenticationStrategy) {
         this.authService = authService;
+        this.sessionAuthenticationStrategy = sessionAuthenticationStrategy;
     }
 
     @GetMapping("/csrf")
@@ -45,10 +48,7 @@ public class AuthController {
         context.setAuthentication(authService.login(login.email(), login.password()));
         SecurityContextHolder.setContext(context);
 
-        // A session id known before login must not become a logged-in one (session fixation).
-        if (request.getSession(false) != null) {
-            request.changeSessionId();
-        }
+        sessionAuthenticationStrategy.onAuthentication(context.getAuthentication(), request, response);
         securityContextRepository.saveContext(context, request, response);
         return authService.me();
     }

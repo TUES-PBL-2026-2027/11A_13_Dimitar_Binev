@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,7 +37,10 @@ public class SecurityErrorWriter implements AuthenticationEntryPoint, AccessDeni
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException e)
             throws IOException {
-        write(response, HttpStatus.FORBIDDEN, "Нямате право на тази операция.");
+        String detail = e instanceof CsrfException
+                ? "Липсва валиден CSRF токен. Презаредете страницата."
+                : "Нямате право на тази операция.";
+        write(response, HttpStatus.FORBIDDEN, detail);
     }
 
     void writeUnauthorized(HttpServletResponse response) throws IOException {

@@ -81,6 +81,20 @@ class AuthControllerIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void nullCharacterInTheEmailIsInvalid() throws Exception {
+        login("admin\\u0000@example.com", ADMIN_PASSWORD)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").value("Имейлът съдържа непозволени знаци."));
+    }
+
+    @Test
+    void loginReplacesTheCsrfToken() throws Exception {
+        Cookie token = login(ADMIN_EMAIL, ADMIN_PASSWORD).andReturn().getResponse().getCookie("XSRF-TOKEN");
+
+        assertThat(token.getValue()).isNotBlank().isNotEqualTo("test-token");
+    }
+
+    @Test
     void meReturnsTheLoggedInUser() throws Exception {
         mvc.perform(get("/api/v1/auth/me").cookie(loggedInCookie()))
                 .andExpect(status().isOk())

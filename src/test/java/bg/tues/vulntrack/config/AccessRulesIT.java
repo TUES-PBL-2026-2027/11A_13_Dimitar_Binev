@@ -88,6 +88,14 @@ class AccessRulesIT extends PostgresIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.detail").value("Липсва валиден CSRF токен. Презаредете страницата."));
+    }
+
+    @Test
+    void requestWithTheWrongRoleGets403InTheCommonFormat() throws Exception {
+        mvc.perform(get("/api/v1/users").with(user(loggedIn(Role.ANALYST))))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("Нямате право на тази операция."));
     }
 

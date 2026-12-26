@@ -75,7 +75,8 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void unknownAddressIsNotFound() throws Exception {
-        expectProblem(whenThrown(new NoResourceFoundException(HttpMethod.GET, "/missing", "missing")), 404);
+        expectProblem(whenThrown(new NoResourceFoundException(HttpMethod.GET, "/missing", "missing")), 404)
+                .andExpect(jsonPath("$.detail").value("Няма такъв адрес."));
     }
 
     @Test
@@ -102,7 +103,15 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void wrongMethodKeepsItsStatusAndHeaders() throws Exception {
-        expectProblem(mvc.perform(put("/items")), 405).andExpect(header().string("Allow", "POST"));
+        expectProblem(mvc.perform(put("/items")), 405)
+                .andExpect(header().string("Allow", "POST"))
+                .andExpect(jsonPath("$.detail").value("Адресът не поддържа този метод."));
+    }
+
+    @Test
+    void unsupportedFormatIsExplained() throws Exception {
+        expectProblem(mvc.perform(post("/items").contentType(MediaType.TEXT_PLAIN).content("text")), 415)
+                .andExpect(jsonPath("$.detail").value("Форматът на данните не се поддържа."));
     }
 
     private ResultActions whenThrown(Exception error) throws Exception {

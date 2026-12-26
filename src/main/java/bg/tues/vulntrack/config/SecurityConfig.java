@@ -5,6 +5,7 @@ import static org.springframework.http.HttpMethod.POST;
 
 import bg.tues.vulntrack.common.Role;
 import jakarta.servlet.DispatcherType;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -14,10 +15,14 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 
 /** Who may call which address. Rules about a single object, such as "own task", are in the services. */
 @Configuration
@@ -29,7 +34,8 @@ public class SecurityConfig {
     private static final String ENGINEER = Role.ENGINEER.name();
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorWriter errorWriter) {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http, SecurityErrorWriter errorWriter, CsrfTokenRepository csrfTokenRepository) {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
@@ -49,7 +55,7 @@ public class SecurityConfig {
                         // A new address stays closed until a rule for it is added above.
                         .anyRequest().denyAll())
                 // The token travels in a cookie that the page reads and sends back in the header X-XSRF-TOKEN.
-                .csrf(CsrfConfigurer::spa)
+                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(errorWriter)
                         .accessDeniedHandler(errorWriter))
@@ -65,6 +71,20 @@ public class SecurityConfig {
                             }
                         }))
                 .build();
+    }
+
+    @Bean
+    public CsrfTokenRepository csrfTokenRepository() {
+        return CookieCsrfTokenRepository.withHttpOnlyFalse();
+    }
+
+    /** After login the session id and the CSRF token are new, so values known before it are useless. */
+    @Bean
+    public SessionAuthenticationStrategy sessionAuthenticationStrategy(CsrfTokenRepository csrfTokenRepository) {
+        SessionAuthenticationStrategy newCsrfToken = (authentication, request, response) ->
+                csrfTokenRepository.saveToken(csrfTokenRepository.generateToken(request), request, response);
+        return new CompositeSessionAuthenticationStrategy(
+                List.of(new ChangeSessionIdAuthenticationStrategy(), newCsrfToken));
     }
 
     /** Checks the password of a login with the user details service and the password encoder. */
