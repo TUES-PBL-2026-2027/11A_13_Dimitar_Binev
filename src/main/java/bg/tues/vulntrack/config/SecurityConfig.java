@@ -7,8 +7,11 @@ import bg.tues.vulntrack.common.Role;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
@@ -52,8 +55,22 @@ public class SecurityConfig {
                         .accessDeniedHandler(errorWriter))
                 // Otherwise every request without login would leave a session in the database.
                 .requestCache(AbstractHttpConfigurer::disable)
-                .logout(AbstractHttpConfigurer::disable)
+                .logout(logout -> logout
+                        .logoutUrl(API + "/auth/logout")
+                        .logoutSuccessHandler((request, response, authentication) -> {
+                            if (authentication == null) {
+                                errorWriter.writeUnauthorized(response);
+                            } else {
+                                response.setStatus(HttpStatus.NO_CONTENT.value());
+                            }
+                        }))
                 .build();
+    }
+
+    /** Checks the password of a login with the user details service and the password encoder. */
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) {
+        return configuration.getAuthenticationManager();
     }
 
     /** ADMIN may do everything ANALYST may. ENGINEER is separate. */

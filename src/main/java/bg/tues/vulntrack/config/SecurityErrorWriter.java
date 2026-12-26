@@ -30,13 +30,17 @@ public class SecurityErrorWriter implements AuthenticationEntryPoint, AccessDeni
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
             throws IOException {
-        write(response, HttpStatus.UNAUTHORIZED, "Необходим е вход в системата.");
+        writeUnauthorized(response);
     }
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException e)
             throws IOException {
         write(response, HttpStatus.FORBIDDEN, "Нямате право на тази операция.");
+    }
+
+    void writeUnauthorized(HttpServletResponse response) throws IOException {
+        write(response, HttpStatus.UNAUTHORIZED, "Необходим е вход в системата.");
     }
 
     private void write(HttpServletResponse response, HttpStatus status, String detail) throws IOException {

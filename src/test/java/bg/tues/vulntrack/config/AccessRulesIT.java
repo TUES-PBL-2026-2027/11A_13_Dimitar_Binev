@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import bg.tues.vulntrack.PostgresIntegrationTest;
 import bg.tues.vulntrack.common.Role;
+import bg.tues.vulntrack.user.AppUser;
+import bg.tues.vulntrack.user.AppUserDetails;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,6 +20,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The access table from section 3.3 of the Phase 1 document. */
@@ -81,7 +84,7 @@ class AccessRulesIT extends PostgresIntegrationTest {
 
     @Test
     void requestWithoutCsrfTokenGets403InTheCommonFormat() throws Exception {
-        mvc.perform(post("/api/v1/assets").with(user("analyst").roles("ANALYST")))
+        mvc.perform(post("/api/v1/assets").with(user(loggedIn(Role.ANALYST))))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(403))
@@ -95,16 +98,23 @@ class AccessRulesIT extends PostgresIntegrationTest {
 
     @Test
     void wrongCsrfTokenGets403() throws Exception {
-        mvc.perform(post("/api/v1/assets").with(user("analyst").roles("ANALYST"))
+        mvc.perform(post("/api/v1/assets").with(user(loggedIn(Role.ANALYST)))
                         .cookie(new Cookie("XSRF-TOKEN", "right"))
                         .header("X-XSRF-TOKEN", "wrong"))
                 .andExpect(status().isForbidden());
     }
 
     private boolean isAllowed(HttpMethod method, String address, Role role) throws Exception {
-        int status = mvc.perform(request(method, address).with(csrfToken()).with(user("user").roles(role.name())))
+        int status = mvc.perform(request(method, address).with(csrfToken()).with(user(loggedIn(role))))
                 .andReturn().getResponse().getStatus();
         assertThat(status).isNotEqualTo(401);
         return status != 403;
+    }
+
+    /** A user who is not in the database: here only the role matters. */
+    private static AppUserDetails loggedIn(Role role) {
+        AppUser user = new AppUser("user@example.com", "User", "hash", role);
+        ReflectionTestUtils.setField(user, "id", 0L);
+        return new AppUserDetails(user);
     }
 }
