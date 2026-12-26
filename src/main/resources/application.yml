@@ -5,9 +5,22 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:vulntrack}
     username: ${DB_APP_USER}
     password: ${DB_APP_PASSWORD}
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that the entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
   flyway:
     # Migrations run as the schema owner, not as the application user.
     user: ${DB_OWNER_USER}
     password: ${DB_OWNER_PASSWORD}
     placeholders:
       app_user: ${DB_APP_USER}
+
+vulntrack:
+  # The first ADMIN, created at startup if no user has this email.
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

@@ -13,6 +13,9 @@ import org.testcontainers.utility.MountableFile;
 @SpringBootTest
 public abstract class PostgresIntegrationTest {
 
+    protected static final String ADMIN_EMAIL = "admin@example.com";
+    protected static final String ADMIN_PASSWORD = "test-admin";
+
     private static final String DB_NAME = "vulntrack";
     private static final String OWNER_USER = "vulntrack_owner";
     private static final String OWNER_PASSWORD = "test-owner";
@@ -34,7 +37,7 @@ public abstract class PostgresIntegrationTest {
     }
 
     @DynamicPropertySource
-    static void databaseProperties(DynamicPropertyRegistry registry) {
+    static void environment(DynamicPropertyRegistry registry) {
         registry.add("DB_HOST", POSTGRES::getHost);
         registry.add("DB_PORT", () -> POSTGRES.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT));
         registry.add("DB_NAME", () -> DB_NAME);
@@ -42,5 +45,7 @@ public abstract class PostgresIntegrationTest {
         registry.add("DB_OWNER_PASSWORD", () -> OWNER_PASSWORD);
         registry.add("DB_APP_USER", () -> APP_USER);
         registry.add("DB_APP_PASSWORD", () -> APP_PASSWORD);
+        registry.add("ADMIN_EMAIL", () -> ADMIN_EMAIL);
+        registry.add("ADMIN_PASSWORD", () -> ADMIN_PASSWORD);
     }
 }
