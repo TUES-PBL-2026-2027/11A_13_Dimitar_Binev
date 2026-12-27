@@ -6,25 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import bg.tues.vulntrack.PostgresIntegrationTest;
-import bg.tues.vulntrack.asset.Asset;
-import bg.tues.vulntrack.asset.AssetRepository;
-import bg.tues.vulntrack.asset.AssetType;
 import bg.tues.vulntrack.common.Role;
 import bg.tues.vulntrack.finding.Finding;
-import bg.tues.vulntrack.finding.FindingRepository;
-import bg.tues.vulntrack.finding.RiskStrategyType;
-import bg.tues.vulntrack.user.AppUser;
 import bg.tues.vulntrack.user.AppUserDetails;
-import bg.tues.vulntrack.user.UserRepository;
-import bg.tues.vulntrack.vulnerability.CvssVectorRepository;
-import bg.tues.vulntrack.vulnerability.Vulnerability;
-import bg.tues.vulntrack.vulnerability.VulnerabilityRepository;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -37,42 +24,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Creating tasks through the API as ANALYST. Every test is rolled back. */
 @Transactional
-class TaskCreationIT extends PostgresIntegrationTest {
+class TaskCreationIT extends TaskIntegrationTest {
 
     @Autowired
     private MockMvc mvc;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private AssetRepository assetRepository;
-
-    @Autowired
-    private CvssVectorRepository vectorRepository;
-
-    @Autowired
-    private VulnerabilityRepository vulnerabilityRepository;
-
-    @Autowired
-    private FindingRepository findingRepository;
 
     @Autowired
     private TaskRepository taskRepository;
 
     @Autowired
     private Clock clock;
-
-    private AppUser analyst;
-    private AppUser engineer;
-    private Asset server;
-
-    @BeforeEach
-    void addUsersAndAsset() {
-        analyst = userRepository.save(new AppUser("analyst@example.com", "Анна", "hash", Role.ANALYST));
-        engineer = userRepository.save(new AppUser("engineer@example.com", "Елена", "hash", Role.ENGINEER));
-        server = assetRepository.save(new Asset("server", AssetType.SERVER, null, "server", analyst, 5, true));
-    }
 
     @Test
     void createdTaskIsOpenAndAssigned() throws Exception {
@@ -133,16 +94,6 @@ class TaskCreationIT extends PostgresIntegrationTest {
     @Test
     void missingFindingIsNotFound() throws Exception {
         create("/api/v1/findings/0/tasks", engineer.getId()).andExpect(status().isNotFound());
-    }
-
-    private Finding addFinding(String score) {
-        String vector = "CVSS:3.1/test-" + score;
-        vectorRepository.insertIfAbsent(vector, new BigDecimal(score));
-        Vulnerability vulnerability = vulnerabilityRepository.save(new Vulnerability(
-                "CVE-2021-44228", "Title", null, vectorRepository.findById(vector).orElseThrow()));
-        Finding finding = new Finding(server, vulnerability);
-        finding.assignRisk(BigDecimal.TEN, RiskStrategyType.CVSS_ONLY);
-        return findingRepository.save(finding);
     }
 
     private ResultActions create(Finding finding, Long assigneeId) throws Exception {

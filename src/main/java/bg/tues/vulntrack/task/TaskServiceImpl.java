@@ -23,16 +23,19 @@ public class TaskServiceImpl implements TaskService {
     private final SeverityLevelRepository severityLevelRepository;
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
+    private final CommandHistory commandHistory;
     private final CurrentUser currentUser;
     private final Clock clock;
 
     public TaskServiceImpl(
             FindingRepository findingRepository, SeverityLevelRepository severityLevelRepository,
-            UserRepository userRepository, TaskRepository taskRepository, CurrentUser currentUser, Clock clock) {
+            UserRepository userRepository, TaskRepository taskRepository, CommandHistory commandHistory,
+            CurrentUser currentUser, Clock clock) {
         this.findingRepository = findingRepository;
         this.severityLevelRepository = severityLevelRepository;
         this.userRepository = userRepository;
         this.taskRepository = taskRepository;
+        this.commandHistory = commandHistory;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -49,10 +52,27 @@ public class TaskServiceImpl implements TaskService {
         if (taskRepository.existsByFindingIdAndStatusNotIn(findingId, TaskStatus.FINISHED)) {
             throw new ConflictException("Finding-ът вече има незатворена задача.");
         }
-        AppUser creator = userRepository.findById(currentUser.id()).orElseThrow();
+        AppUser creator = findCurrentUser();
         RemediationTask task = taskRepository.save(
                 new RemediationTask(finding, assignee, creator, dueDate(finding)));
+        commandHistory.recordCreation(task, creator);
         return TaskResponse.from(task);
+    }
+
+    @Override
+    @Transactional
+    public TaskResponse changeStatus(Long id, ChangeStatusRequest request) {
+        RemediationTask task = taskRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Задачата не съществува."));
+        TaskCommand command = request.status() == TaskStatus.RISK_ACCEPTED
+                ? new AcceptRiskCommand(task, request.reason())
+                : new ChangeStatusCommand(task, request.status());
+        commandHistory.execute(command, findCurrentUser());
+        return TaskResponse.from(task);
+    }
+
+    private AppUser findCurrentUser() {
+        return userRepository.findById(currentUser.id()).orElseThrow();
     }
 
     private LocalDate dueDate(Finding finding) {
