@@ -1,6 +1,7 @@
 package bg.tues.vulntrack.user;
 
 import bg.tues.vulntrack.common.Role;
+import java.time.Instant;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;
 
@@ -15,8 +16,8 @@ public class AppUserDetails extends User {
     private final Long id;
     private final Role role;
 
-    public AppUserDetails(AppUser user) {
-        super(user.getEmail(), user.getPasswordHash(), user.isActive(), true, true, true,
+    public AppUserDetails(AppUser user, Instant now) {
+        super(user.getEmail(), user.getPasswordHash(), user.isActive(), true, true, !user.isLocked(now),
                 AuthorityUtils.createAuthorityList("ROLE_" + user.getRole().name()));
         this.id = user.getId();
         this.role = user.getRole();

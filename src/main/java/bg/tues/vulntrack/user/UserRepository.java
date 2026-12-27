@@ -1,7 +1,9 @@
 package bg.tues.vulntrack.user;
 
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -9,6 +11,14 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
 
     /** The email must be in lower case, see {@link AppUser#normalizeEmail}. */
     Optional<AppUser> findByEmail(String email);
+
+    /**
+     * Same as {@link #findByEmail}, but other transactions wait for the row until this one ends. Without it,
+     * wrong passwords sent at the same time would all be checked before any of them is counted.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM AppUser u WHERE u.email = :email")
+    Optional<AppUser> findByEmailForUpdate(String email);
 
     /**
      * Adds the user unless the email is taken, and returns the number of added rows.

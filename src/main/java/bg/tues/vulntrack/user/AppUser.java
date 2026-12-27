@@ -6,12 +6,16 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 
 /** A user of the system. Users are never deleted, only deactivated. */
 @Entity
 public class AppUser extends BaseEntity {
+
+    private static final int MAX_FAILED_LOGINS = 5;
+    private static final Duration LOCK_DURATION = Duration.ofMinutes(15);
 
     @Column(nullable = false, unique = true, length = 100)
     private String email;
@@ -48,6 +52,23 @@ public class AppUser extends BaseEntity {
     /** Emails are stored in lower case, so that they are unique regardless of case. */
     public static String normalizeEmail(String email) {
         return email.toLowerCase(Locale.ROOT);
+    }
+
+    public boolean isLocked(Instant now) {
+        return lockedUntil != null && now.isBefore(lockedUntil);
+    }
+
+    /** Counts a wrong password. The fifth one in a row locks the account for 15 minutes. */
+    public void registerFailedLogin(Instant now) {
+        failedLoginAttempts++;
+        if (failedLoginAttempts >= MAX_FAILED_LOGINS) {
+            lockedUntil = now.plus(LOCK_DURATION);
+        }
+    }
+
+    public void resetFailedLogins() {
+        failedLoginAttempts = 0;
+        lockedUntil = null;
     }
 
     public String getEmail() {

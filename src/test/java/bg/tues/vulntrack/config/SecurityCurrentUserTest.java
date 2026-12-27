@@ -7,6 +7,7 @@ import bg.tues.vulntrack.common.CurrentUser;
 import bg.tues.vulntrack.common.Role;
 import bg.tues.vulntrack.user.AppUser;
 import bg.tues.vulntrack.user.AppUserDetails;
+import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,7 +27,7 @@ class SecurityCurrentUserTest {
     void returnsIdAndRoleOfTheLoggedInUser() {
         AppUser user = new AppUser("user@example.com", "User", "hash", Role.ENGINEER);
         ReflectionTestUtils.setField(user, "id", 7L);
-        AppUserDetails details = new AppUserDetails(user);
+        AppUserDetails details = new AppUserDetails(user, Instant.now());
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities()));
 
