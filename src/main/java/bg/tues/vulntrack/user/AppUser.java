@@ -49,9 +49,12 @@ public class AppUser extends BaseEntity {
         this.role = role;
     }
 
-    /** Emails are stored in lower case, so that they are unique regardless of case. */
+    /**
+     * Emails are stored in lower case, so that they are unique regardless of case. Requests do this before
+     * they check the length, because a few letters, such as İ, become longer.
+     */
     public static String normalizeEmail(String email) {
-        return email.toLowerCase(Locale.ROOT);
+        return email.strip().toLowerCase(Locale.ROOT);
     }
 
     public boolean isLocked(Instant now) {

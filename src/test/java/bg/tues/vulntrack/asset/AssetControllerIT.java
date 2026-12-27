@@ -113,6 +113,13 @@ class AssetControllerIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void numbersAreNotGuessed() throws Exception {
+        send(post(ASSETS), request(Map.of("type", 0))).andExpect(status().isBadRequest());
+        send(post(ASSETS), request(Map.of("criticality", 3.7))).andExpect(status().isBadRequest());
+        send(post(ASSETS), request(Map.of("internetFacing", 1))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void deactivatedOwnerCannotBeChosenButMayStay() throws Exception {
         AppUser former = userRepository.save(new AppUser("former@example.com", "Бивш", "hash", Role.ANALYST));
         former.update("Бивш", Role.ANALYST, false);
@@ -125,7 +132,7 @@ class AssetControllerIT extends PostgresIntegrationTest {
 
     @Test
     void takenNameIsConflict() throws Exception {
-        send(post(ASSETS), request(Map.of("name", "server"))).andExpect(status().isConflict());
+        send(post(ASSETS), request(Map.of("name", " server "))).andExpect(status().isConflict());
         send(put(ASSETS + "/{id}", server.getId()), request(Map.of("name", "web"))).andExpect(status().isConflict());
     }
 

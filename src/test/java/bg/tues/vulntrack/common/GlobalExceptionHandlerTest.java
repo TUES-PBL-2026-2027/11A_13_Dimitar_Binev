@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -63,6 +64,7 @@ class GlobalExceptionHandlerTest {
     static Stream<Arguments> technicalErrors() {
         return Stream.of(
                 Arguments.of(new OptimisticLockingFailureException("secret"), 409),
+                Arguments.of(new PessimisticLockingFailureException("secret"), 409),
                 Arguments.of(new DataIntegrityViolationException("secret"), 409),
                 Arguments.of(new IllegalStateException("secret"), 500));
     }

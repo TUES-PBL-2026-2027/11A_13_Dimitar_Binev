@@ -1,5 +1,6 @@
 package bg.tues.vulntrack.asset;
 
+import bg.tues.vulntrack.common.Texts;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -34,4 +35,10 @@ public record AssetRequest(
 
         @NotNull(message = "Посочете дали активът е достъпен от интернет.")
         Boolean internetFacing) {
+
+    public AssetRequest {
+        name = Texts.strip(name);
+        ipAddress = Texts.stripToNull(ipAddress);
+        hostname = Texts.stripToNull(hostname);
+    }
 }

@@ -14,10 +14,14 @@ public record AdminProperties(
         @NotBlank @Email @Size(max = 100) String email,
         @NotBlank String password) {
 
+    public AdminProperties {
+        email = email == null ? null : AppUser.normalizeEmail(email);
+    }
+
     /** Not a constraint on the password itself, because Spring Boot prints a rejected value in the log. */
-    @AssertTrue(message = Passwords.TOO_LONG)
+    @AssertTrue(message = Passwords.RULE)
     public boolean isPasswordLengthValid() {
-        return Passwords.fitsBcrypt(password);
+        return password == null || password.isBlank() || Passwords.hasValidLength(password);
     }
 
     /** Without the password, so that it cannot reach the log. */

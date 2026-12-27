@@ -6,12 +6,12 @@ import bg.tues.vulntrack.common.CurrentUser;
 import bg.tues.vulntrack.common.EntityChanged;
 import bg.tues.vulntrack.common.InvalidInputException;
 import bg.tues.vulntrack.common.NotFoundException;
+import bg.tues.vulntrack.common.Pages;
 import bg.tues.vulntrack.user.AppUser;
 import bg.tues.vulntrack.user.UserRepository;
 import java.net.InetAddress;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -38,8 +38,7 @@ public class AssetService {
 
     @Transactional(readOnly = true)
     public Page<AssetResponse> list(AssetFilter filter, Pageable page) {
-        Pageable byName = PageRequest.of(page.getPageNumber(), page.getPageSize(), Sort.by("name"));
-        return assetRepository.search(filter, byName).map(AssetResponse::from);
+        return assetRepository.search(filter, Pages.sorted(page, Sort.by("name"))).map(AssetResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +53,7 @@ public class AssetService {
         AppUser owner = findOwner(request.ownerId());
         requireActive(owner);
         Asset asset = assetRepository.save(new Asset(
-                request.name(), request.type(), parseIp(request.ipAddress()), blankToNull(request.hostname()), owner,
+                request.name(), request.type(), parseIp(request.ipAddress()), request.hostname(), owner,
                 request.criticality(), request.internetFacing()));
         publish("CREATE", asset, asset.getName());
         return AssetResponse.from(asset);
@@ -75,7 +74,7 @@ public class AssetService {
 
         AssetResponse before = AssetResponse.from(asset);
         asset.update(
-                request.name(), request.type(), parseIp(request.ipAddress()), blankToNull(request.hostname()), owner,
+                request.name(), request.type(), parseIp(request.ipAddress()), request.hostname(), owner,
                 request.criticality(), request.internetFacing());
         AssetResponse after = AssetResponse.from(asset);
 
@@ -111,7 +110,7 @@ public class AssetService {
     }
 
     private static void requireAddress(AssetRequest request) {
-        if (blankToNull(request.ipAddress()) == null && blankToNull(request.hostname()) == null) {
+        if (request.ipAddress() == null && request.hostname() == null) {
             throw new InvalidInputException("Въведете поне едно от IP адрес и hostname.");
         }
     }
@@ -123,11 +122,7 @@ public class AssetService {
     }
 
     private static InetAddress parseIp(String text) {
-        return blankToNull(text) == null ? null : InetAddress.ofLiteral(text);
-    }
-
-    private static String blankToNull(String text) {
-        return text == null || text.isBlank() ? null : text;
+        return text == null ? null : InetAddress.ofLiteral(text);
     }
 
     private static ChangeList compare(AssetResponse before, AssetResponse after) {

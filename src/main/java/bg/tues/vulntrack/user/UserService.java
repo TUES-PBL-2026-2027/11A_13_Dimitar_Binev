@@ -5,12 +5,12 @@ import bg.tues.vulntrack.common.ConflictException;
 import bg.tues.vulntrack.common.CurrentUser;
 import bg.tues.vulntrack.common.EntityChanged;
 import bg.tues.vulntrack.common.NotFoundException;
+import bg.tues.vulntrack.common.Pages;
 import bg.tues.vulntrack.common.Role;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,11 +40,9 @@ public class UserService {
         this.eventPublisher = eventPublisher;
     }
 
-    /** The order is fixed: a client that could sort by any field would learn about the password hashes. */
     @Transactional(readOnly = true)
     public Page<UserResponse> list(Pageable page) {
-        Pageable byEmail = PageRequest.of(page.getPageNumber(), page.getPageSize(), Sort.by("email"));
-        return userRepository.findAll(byEmail).map(UserResponse::from);
+        return userRepository.findAll(Pages.sorted(page, Sort.by("email"))).map(UserResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -55,12 +53,11 @@ public class UserService {
     @Transactional
     public UserResponse create(CreateUserRequest request) {
         Passwords.requireValidLength(request.password());
-        String email = AppUser.normalizeEmail(request.email());
-        if (userRepository.findByEmail(email).isPresent()) {
+        if (userRepository.findByEmail(request.email()).isPresent()) {
             throw new ConflictException("Вече има потребител с този имейл.");
         }
         AppUser user = userRepository.save(new AppUser(
-                email, request.fullName(), passwordEncoder.encode(request.password()), request.role()));
+                request.email(), request.fullName(), passwordEncoder.encode(request.password()), request.role()));
         publish("CREATE", user, user.getEmail() + ", " + user.getRole());
         return UserResponse.from(user);
     }

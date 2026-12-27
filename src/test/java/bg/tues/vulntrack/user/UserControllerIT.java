@@ -14,11 +14,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import bg.tues.vulntrack.PostgresIntegrationTest;
 import bg.tues.vulntrack.common.Role;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -76,6 +78,28 @@ class UserControllerIT extends PostgresIntegrationTest {
         create("ENGINEER@example.com", "Друг", "ENGINEER", "password-1")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Вече има потребител с този имейл."));
+    }
+
+    @Test
+    void spacesAroundTheTextAreRemoved() throws Exception {
+        create("  ivan@example.com ", " Иван ", "ANALYST", "password-1")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("ivan@example.com"))
+                .andExpect(jsonPath("$.fullName").value("Иван"));
+    }
+
+    /** İ becomes two characters in lower case, so 60 of them are more than the 100 that fit. */
+    @Test
+    void emailThatIsTooLongInLowerCaseIsBadRequest() throws Exception {
+        create("İ".repeat(60) + "@x.bg", "Име", "ANALYST", "password-1")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").exists());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "\"0\"", "1.0", "true"})
+    void roleIsAcceptedOnlyByName(String role) throws Exception {
+        update(engineer.getId(), "{\"role\": " + role + "}").andExpect(status().isBadRequest());
     }
 
     @Test
@@ -145,6 +169,13 @@ class UserControllerIT extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.content[0].email").value("engineer@example.com"))
                 .andExpect(jsonPath("$.page.totalElements").value(2))
                 .andExpect(content().string(not(containsString("bcrypt"))));
+    }
+
+    @Test
+    void hugePageNumberIsBadRequest() throws Exception {
+        for (String list : List.of(USERS, "/api/v1/assets", "/api/v1/vulnerabilities", "/api/v1/findings")) {
+            asAdmin(get(list).param("page", "2147483647")).andExpect(status().isBadRequest());
+        }
     }
 
     @Test

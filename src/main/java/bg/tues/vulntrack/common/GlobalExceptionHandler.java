@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -66,8 +67,9 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.CONFLICT, e.getMessage());
     }
 
-    @ExceptionHandler
-    public ProblemDetail handleOptimisticLock(OptimisticLockingFailureException e) {
+    /** Somebody else changed the same row, or the database stopped one of two requests waiting for each other. */
+    @ExceptionHandler({OptimisticLockingFailureException.class, PessimisticLockingFailureException.class})
+    public ProblemDetail handleOptimisticLock() {
         return problem(HttpStatus.CONFLICT, "Записът беше променен от друг. Презаредете и опитайте отново.");
     }
 

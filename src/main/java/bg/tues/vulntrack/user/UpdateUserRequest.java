@@ -1,6 +1,7 @@
 package bg.tues.vulntrack.user;
 
 import bg.tues.vulntrack.common.Role;
+import bg.tues.vulntrack.common.Texts;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -15,6 +16,10 @@ public record UpdateUserRequest(
         Boolean active,
 
         String password) {
+
+    public UpdateUserRequest {
+        fullName = Texts.strip(fullName);
+    }
 
     /** Without the password, so that it cannot reach the log. */
     @Override

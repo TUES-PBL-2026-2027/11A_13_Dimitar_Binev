@@ -20,6 +20,15 @@ spring:
     password: ${DB_OWNER_PASSWORD}
     placeholders:
       app_user: ${DB_APP_USER}
+  jackson:
+    # Without these Jackson guesses: 0 would become the role ADMIN, and a criticality of 3.7 would become 3.
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
+    deserialization:
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
   data:
     web:
       pageable:

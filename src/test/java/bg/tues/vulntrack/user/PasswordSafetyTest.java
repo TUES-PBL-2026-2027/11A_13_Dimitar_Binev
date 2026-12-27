@@ -15,7 +15,7 @@ class PasswordSafetyTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"a, 72, true", "a, 73, false", "я, 36, true", "я, 37, false"})
+    @CsvSource({"a, 7, false", "a, 8, true", "a, 72, true", "a, 73, false", "я, 36, true", "я, 37, false"})
     void passwordIsLimitedByBytesAndNotByLetters(String letter, int count, boolean valid) {
         AdminProperties admin = new AdminProperties("user@example.com", letter.repeat(count));
 
