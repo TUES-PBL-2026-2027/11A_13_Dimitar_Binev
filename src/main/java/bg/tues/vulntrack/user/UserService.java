@@ -1,11 +1,11 @@
 package bg.tues.vulntrack.user;
 
+import bg.tues.vulntrack.common.ChangeList;
 import bg.tues.vulntrack.common.ConflictException;
 import bg.tues.vulntrack.common.CurrentUser;
 import bg.tues.vulntrack.common.EntityChanged;
 import bg.tues.vulntrack.common.NotFoundException;
 import bg.tues.vulntrack.common.Role;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.context.ApplicationEventPublisher;
@@ -84,7 +84,7 @@ public class UserService {
 
         boolean accessChanged =
                 role != user.getRole() || active != user.isActive() || request.password() != null;
-        List<String> changes = describeChanges(user, fullName, role, active, request.password() != null);
+        ChangeList changes = compare(user, fullName, role, active, request.password() != null);
 
         user.update(fullName, role, active);
         if (request.password() != null) {
@@ -94,7 +94,7 @@ public class UserService {
             deleteSessions(user);
         }
         if (!changes.isEmpty()) {
-            publish("UPDATE", user, user.getEmail() + ": " + String.join("; ", changes));
+            publish("UPDATE", user, user.getEmail() + ": " + changes);
         }
         return UserResponse.from(user);
     }
@@ -117,22 +117,16 @@ public class UserService {
         sessionRepository.findByPrincipalName(user.getEmail()).keySet().forEach(sessionRepository::deleteById);
     }
 
-    private static List<String> describeChanges(
+    private static ChangeList compare(
             AppUser user, String fullName, Role role, boolean active, boolean newPassword) {
-        List<String> changes = new ArrayList<>();
-        addChange(changes, "име", user.getFullName(), fullName);
-        addChange(changes, "роля", user.getRole(), role);
-        addChange(changes, "активен", user.isActive() ? "да" : "не", active ? "да" : "не");
+        ChangeList changes = new ChangeList();
+        changes.compare("име", user.getFullName(), fullName);
+        changes.compare("роля", user.getRole(), role);
+        changes.compare("активен", user.isActive(), active);
         if (newPassword) {
             changes.add("нова парола");
         }
         return changes;
-    }
-
-    private static void addChange(List<String> changes, String name, Object before, Object after) {
-        if (!before.equals(after)) {
-            changes.add(name + ": " + before + " → " + after);
-        }
     }
 
     private void publish(String action, AppUser user, String details) {

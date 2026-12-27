@@ -30,7 +30,9 @@ public class GlobalExceptionHandler {
         Map<String, String> errors = new LinkedHashMap<>();
         for (ObjectError error : e.getBindingResult().getAllErrors()) {
             String name = error instanceof FieldError fieldError ? fieldError.getField() : error.getObjectName();
-            errors.putIfAbsent(name, error.getDefaultMessage());
+            // Spring's own message for a value of the wrong type names Java classes.
+            boolean wrongType = error instanceof FieldError fieldError && fieldError.isBindingFailure();
+            errors.putIfAbsent(name, wrongType ? "Невалидна стойност." : error.getDefaultMessage());
         }
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Има невалидни данни.");
         problem.setProperty("errors", errors);
