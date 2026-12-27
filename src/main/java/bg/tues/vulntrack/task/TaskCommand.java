@@ -18,6 +18,6 @@ public interface TaskCommand {
 
     TaskStatus newStatus();
 
-    /** The written reason, or null if the change does not need one. */
+    /** The written reason, or null if there is none. */
     String reason();
 }

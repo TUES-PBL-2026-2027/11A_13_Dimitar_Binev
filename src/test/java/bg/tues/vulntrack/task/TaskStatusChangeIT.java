@@ -73,6 +73,13 @@ class TaskStatusChangeIT extends TaskIntegrationTest {
     }
 
     @Test
+    void reasonOfAnyOtherChangeIsKeptToo() {
+        change(TaskStatus.IN_PROGRESS, " Започвам с резервно копие. ");
+
+        assertThat(history().getLast()).containsEntry("reason", "Започвам с резервно копие.");
+    }
+
+    @Test
     void riskWithoutReasonIsInvalidAndChangesNothing() {
         assertThatExceptionOfType(InvalidInputException.class)
                 .isThrownBy(() -> change(TaskStatus.RISK_ACCEPTED, " "));

@@ -1,15 +1,17 @@
 package bg.tues.vulntrack.task;
 
-/** Moves the task to the next status. Accepting the risk needs a reason and has its own command. */
+/** Moves the task to the next status, with an optional reason. Accepting the risk has its own command. */
 public class ChangeStatusCommand implements TaskCommand {
 
     private final RemediationTask task;
     private final TaskStatus newStatus;
+    private final String reason;
     private TaskStatus oldStatus;
 
-    public ChangeStatusCommand(RemediationTask task, TaskStatus newStatus) {
+    public ChangeStatusCommand(RemediationTask task, TaskStatus newStatus, String reason) {
         this.task = task;
         this.newStatus = newStatus;
+        this.reason = reason;
     }
 
     @Override
@@ -40,6 +42,6 @@ public class ChangeStatusCommand implements TaskCommand {
 
     @Override
     public String reason() {
-        return null;
+        return reason;
     }
 }

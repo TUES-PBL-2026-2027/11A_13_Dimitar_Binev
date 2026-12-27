@@ -16,7 +16,7 @@ class TaskCommandTest {
 
     @Test
     void changeRemembersTheOldStatusAndCanBeUndone() {
-        TaskCommand command = new ChangeStatusCommand(task, TaskStatus.IN_PROGRESS);
+        TaskCommand command = new ChangeStatusCommand(task, TaskStatus.IN_PROGRESS, null);
 
         command.execute();
         assertThat(task.getStatus()).isEqualTo(TaskStatus.IN_PROGRESS);

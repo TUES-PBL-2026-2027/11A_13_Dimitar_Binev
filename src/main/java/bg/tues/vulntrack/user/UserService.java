@@ -26,15 +26,18 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
+    private final AssignedWork assignedWork;
     private final PasswordEncoder passwordEncoder;
     private final CurrentUser currentUser;
     private final ApplicationEventPublisher eventPublisher;
 
     public UserService(
             UserRepository userRepository, FindByIndexNameSessionRepository<? extends Session> sessionRepository,
-            PasswordEncoder passwordEncoder, CurrentUser currentUser, ApplicationEventPublisher eventPublisher) {
+            AssignedWork assignedWork, PasswordEncoder passwordEncoder, CurrentUser currentUser,
+            ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
+        this.assignedWork = assignedWork;
         this.passwordEncoder = passwordEncoder;
         this.currentUser = currentUser;
         this.eventPublisher = eventPublisher;
@@ -78,6 +81,7 @@ public class UserService {
         Role role = Objects.requireNonNullElse(request.role(), user.getRole());
         boolean active = Objects.requireNonNullElse(request.active(), user.isActive());
         requireAnotherAdmin(user, role, active);
+        requireNoUnfinishedWork(user, role, active);
 
         boolean accessChanged =
                 role != user.getRole() || active != user.isActive() || request.password() != null;
@@ -106,6 +110,16 @@ public class UserService {
         boolean staysActiveAdmin = newRole == Role.ADMIN && newActive;
         if (isActiveAdmin && !staysActiveAdmin && userRepository.countByRoleAndActiveTrue(Role.ADMIN) == 1) {
             throw new ConflictException("Последният активен ADMIN не може да бъде деактивиран или понижен.");
+        }
+    }
+
+    /** Only an active ENGINEER can move a task on, so the tasks of anybody else would be stuck. */
+    private void requireNoUnfinishedWork(AppUser user, Role newRole, boolean newActive) {
+        boolean isActiveEngineer = user.getRole() == Role.ENGINEER && user.isActive();
+        boolean staysActiveEngineer = newRole == Role.ENGINEER && newActive;
+        if (isActiveEngineer && !staysActiveEngineer && assignedWork.hasUnfinished(user.getId())) {
+            throw new ConflictException("Потребителят има незавършени задачи. Първо ги приключете, а после го "
+                    + "деактивирайте или сменете ролята му.");
         }
     }
 
