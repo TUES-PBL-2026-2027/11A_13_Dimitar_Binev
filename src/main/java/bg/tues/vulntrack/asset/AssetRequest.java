@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 
 /** The whole asset, both when it is created and when it is changed. */
 public record AssetRequest(
@@ -34,7 +35,10 @@ public record AssetRequest(
         Integer criticality,
 
         @NotNull(message = "Посочете дали активът е достъпен от интернет.")
-        Boolean internetFacing) {
+        Boolean internetFacing,
+
+        // Only for a change: the value from the last reading, see AssetService.update.
+        Instant updatedAt) {
 
     public AssetRequest {
         name = Texts.strip(name);

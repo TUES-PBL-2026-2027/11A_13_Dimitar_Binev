@@ -10,7 +10,9 @@ import bg.tues.vulntrack.common.Pages;
 import bg.tues.vulntrack.user.AppUser;
 import bg.tues.vulntrack.user.UserRepository;
 import java.net.InetAddress;
+import java.time.Instant;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -59,10 +61,15 @@ public class AssetService {
         return AssetResponse.from(asset);
     }
 
+    /**
+     * Replaces the asset. The request says which version it is based on, so that a change made in the
+     * meantime by somebody else is not overwritten unseen.
+     */
     @Transactional
     public AssetResponse update(Long id, AssetRequest request) {
         requireAddress(request);
-        Asset asset = find(id);
+        Asset asset = assetRepository.findByIdForUpdate(id).orElseThrow(AssetService::notFound);
+        requireLatestVersion(asset, request.updatedAt());
         if (!asset.getName().equals(request.name())) {
             requireFreeName(request.name());
         }
@@ -76,6 +83,7 @@ public class AssetService {
         asset.update(
                 request.name(), request.type(), parseIp(request.ipAddress()), request.hostname(), owner,
                 request.criticality(), request.internetFacing());
+        assetRepository.flush();
         AssetResponse after = AssetResponse.from(asset);
 
         ChangeList changes = compare(before, after);
@@ -85,17 +93,34 @@ public class AssetService {
         return after;
     }
 
-    /** An asset with findings is refused by the foreign key in the database, which gives 409. */
+    /** The foreign key in the database refuses an asset with findings; this package does not know about them. */
     @Transactional
     public void delete(Long id) {
         Asset asset = find(id);
         assetRepository.delete(asset);
-        assetRepository.flush();
+        try {
+            assetRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("Активът има findings и не може да бъде изтрит.");
+        }
         publish("DELETE", asset, asset.getName());
     }
 
     private Asset find(Long id) {
-        return assetRepository.findById(id).orElseThrow(() -> new NotFoundException("Активът не съществува."));
+        return assetRepository.findById(id).orElseThrow(AssetService::notFound);
+    }
+
+    private static NotFoundException notFound() {
+        return new NotFoundException("Активът не съществува.");
+    }
+
+    private static void requireLatestVersion(Asset asset, Instant updatedAt) {
+        if (updatedAt == null) {
+            throw new InvalidInputException("Липсва updatedAt от последното прочитане на актива.");
+        }
+        if (!updatedAt.equals(asset.getUpdatedAt())) {
+            throw new ConflictException("Активът беше променен от друг. Презаредете и опитайте отново.");
+        }
     }
 
     private AppUser findOwner(Long id) {
@@ -131,10 +156,15 @@ public class AssetService {
         changes.compare("тип", before.type(), after.type());
         changes.compare("IP адрес", before.ipAddress(), after.ipAddress());
         changes.compare("hostname", before.hostname(), after.hostname());
-        changes.compare("собственик", before.ownerName(), after.ownerName());
+        // With the id, because two people can have the same name.
+        changes.compare("собственик", ownerText(before), ownerText(after));
         changes.compare("критичност", before.criticality(), after.criticality());
         changes.compare("достъпен от интернет", before.internetFacing(), after.internetFacing());
         return changes;
+    }
+
+    private static String ownerText(AssetResponse asset) {
+        return asset.ownerName() + " (№" + asset.ownerId() + ")";
     }
 
     private void publish(String action, Asset asset, String details) {

@@ -114,7 +114,9 @@ class FindingControllerIT extends PostgresIntegrationTest {
         entityManager.flush();
         entityManager.clear();
 
-        perform(delete("/api/v1/assets/{id}", server.getId())).andExpect(status().isConflict());
+        perform(delete("/api/v1/assets/{id}", server.getId()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Активът има findings и не може да бъде изтрит."));
     }
 
     @Test

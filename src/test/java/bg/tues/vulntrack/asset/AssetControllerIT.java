@@ -126,6 +126,7 @@ class AssetControllerIT extends PostgresIntegrationTest {
         send(post(ASSETS), request(Map.of("ownerId", former.getId()))).andExpect(status().isBadRequest());
 
         server.update("server", AssetType.SERVER, server.getIpAddress(), null, former, 5, true);
+        assetRepository.flush();
         send(put(ASSETS + "/{id}", server.getId()), request(Map.of("name", "server", "ownerId", former.getId())))
                 .andExpect(status().isOk());
     }
@@ -203,11 +204,42 @@ class AssetControllerIT extends PostgresIntegrationTest {
                 .allMatch(asset -> Hibernate.isInitialized(asset.getOwner()));
     }
 
+    @Test
+    void changeBasedOnAnOldVersionIsConflict() throws Exception {
+        String read = perform(get(ASSETS + "/{id}", server.getId())).andReturn().getResponse().getContentAsString();
+        String version = json.readTree(read).get("updatedAt").asString();
+        Map<String, Object> first = request(Map.of("name", "server", "criticality", 1, "updatedAt", version));
+        Map<String, Object> second = request(Map.of("name", "server", "criticality", 2, "updatedAt", version));
+
+        String changed = send(put(ASSETS + "/{id}", server.getId()), first).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        send(put(ASSETS + "/{id}", server.getId()), second)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail")
+                        .value("Активът беше променен от друг. Презаредете и опитайте отново."));
+
+        second.put("updatedAt", json.readTree(changed).get("updatedAt").asString());
+        send(put(ASSETS + "/{id}", server.getId()), second).andExpect(status().isOk());
+        second.remove("updatedAt");
+        send(put(ASSETS + "/{id}", server.getId()), second).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void newOwnerWithTheSameNameIsRecorded() throws Exception {
+        AppUser namesake = userRepository.save(new AppUser("anna2@example.com", "Анна", "hash", Role.ANALYST));
+
+        send(put(ASSETS + "/{id}", server.getId()), request(Map.of("name", "server", "ipAddress", "10.0.0.1",
+                "internetFacing", true, "ownerId", namesake.getId()))).andExpect(status().isOk());
+
+        assertThat(lastAudit()).containsEntry("details", "server: собственик: Анна (№%d) → Анна (№%d)"
+                .formatted(analyst.getId(), namesake.getId()));
+    }
+
     /** A valid request, with the given fields replaced. */
     private Map<String, Object> request(Map<String, Object> changes) {
         Map<String, Object> request = new HashMap<>(Map.of(
                 "name", "asset", "type", "SERVER", "ipAddress", "10.0.0.9", "ownerId", analyst.getId(),
-                "criticality", 5, "internetFacing", false));
+                "criticality", 5, "internetFacing", false, "updatedAt", server.getUpdatedAt()));
         request.putAll(changes);
         return request;
     }
