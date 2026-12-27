@@ -1,7 +1,9 @@
 package bg.tues.vulntrack.user;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -19,6 +21,13 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM AppUser u WHERE u.email = :email")
     Optional<AppUser> findByEmailForUpdate(String email);
+
+    /** Locks the row, so that two changes at the same time do not overwrite each other. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM AppUser u WHERE u.id = :id")
+    Optional<AppUser> findByIdForUpdate(Long id);
+
+    List<AppUser> findByActiveTrue(Sort sort);
 
     /**
      * Adds the user unless the email is taken, and returns the number of added rows.

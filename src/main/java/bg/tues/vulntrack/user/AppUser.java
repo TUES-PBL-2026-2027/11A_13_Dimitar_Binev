@@ -71,6 +71,16 @@ public class AppUser extends BaseEntity {
         lockedUntil = null;
     }
 
+    public void update(String fullName, Role role, boolean active) {
+        this.fullName = fullName;
+        this.role = role;
+        this.active = active;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public String getEmail() {
         return email;
     }
