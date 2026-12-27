@@ -48,6 +48,10 @@ logging:
   level:
     bg.tues.vulntrack: ${LOG_LEVEL:INFO}
 
+risk:
+  # CVSS_ONLY, ASSET_WEIGHTED or EXPOSURE_AWARE; see RiskScoringStrategy.
+  strategy: ${RISK_STRATEGY:ASSET_WEIGHTED}
+
 vulntrack:
   # The first ADMIN, created at startup if no user has this email.
   admin:
