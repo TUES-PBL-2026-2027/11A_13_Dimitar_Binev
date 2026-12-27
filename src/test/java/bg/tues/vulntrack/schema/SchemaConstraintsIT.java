@@ -161,13 +161,13 @@ class SchemaConstraintsIT extends PostgresIntegrationTest {
 
     @ParameterizedTest
     @CsvSource({
-        "app_user, fk_asset_owner",
+        "app_user WHERE email = 'user@example.com', fk_asset_owner",
         "asset, fk_finding_asset",
         "vulnerability, fk_finding_vulnerability",
         "cvss_vector, fk_vulnerability_cvss_vector"
     })
-    void rejectsDeletingReferencedRow(String table, String constraint) {
-        assertRejectedBy(constraint, () -> jdbc.update("DELETE FROM " + table));
+    void rejectsDeletingReferencedRow(String rows, String constraint) {
+        assertRejectedBy(constraint, () -> jdbc.update("DELETE FROM " + rows));
     }
 
     private void insertUndo(long taskId, long changeId) {
