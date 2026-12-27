@@ -5,21 +5,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import bg.tues.vulntrack.PostgresIntegrationTest;
+import bg.tues.vulntrack.TestSessions;
 import bg.tues.vulntrack.user.AppUserDetailsService;
 import jakarta.servlet.http.Cookie;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.test.web.servlet.MockMvc;
@@ -88,16 +83,7 @@ class SessionIT extends PostgresIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM spring_session", Integer.class)).isZero();
     }
 
-    private <S extends Session> Cookie saveAdminSession(
-            FindByIndexNameSessionRepository<S> repository, Instant lastUsed) {
-        UserDetails admin = userDetailsService.loadUserByUsername(ADMIN_EMAIL);
-        S session = repository.createSession();
-        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                new SecurityContextImpl(UsernamePasswordAuthenticationToken.authenticated(
-                        admin, null, admin.getAuthorities())));
-        session.setLastAccessedTime(lastUsed);
-        repository.save(session);
-        return new Cookie("SESSION",
-                Base64.getEncoder().encodeToString(session.getId().getBytes(StandardCharsets.UTF_8)));
+    private Cookie saveAdminSession(FindByIndexNameSessionRepository<? extends Session> repository, Instant lastUsed) {
+        return TestSessions.save(repository, userDetailsService.loadUserByUsername(ADMIN_EMAIL), lastUsed);
     }
 }

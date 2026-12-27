@@ -1,5 +1,6 @@
 package bg.tues.vulntrack.user;
 
+import bg.tues.vulntrack.common.Role;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +27,16 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM AppUser u WHERE u.id = :id")
     Optional<AppUser> findByIdForUpdate(Long id);
+
+    /**
+     * Locks every active ADMIN, always in the same order, so that two transactions cannot block each other.
+     * A second transaction waits here and then sees what the first one changed.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM AppUser u WHERE u.role = ADMIN AND u.active = true ORDER BY u.id")
+    List<AppUser> lockActiveAdmins();
+
+    long countByRoleAndActiveTrue(Role role);
 
     List<AppUser> findByActiveTrue(Sort sort);
 
