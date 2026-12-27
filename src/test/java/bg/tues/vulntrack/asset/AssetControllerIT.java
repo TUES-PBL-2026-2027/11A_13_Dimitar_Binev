@@ -16,7 +16,6 @@ import bg.tues.vulntrack.user.AppUserDetails;
 import bg.tues.vulntrack.user.UserRepository;
 import jakarta.persistence.EntityManager;
 import java.net.InetAddress;
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import org.hibernate.Hibernate;
@@ -211,7 +210,7 @@ class AssetControllerIT extends PostgresIntegrationTest {
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.with(user(new AppUserDetails(analyst, Instant.now()))).with(csrfToken()));
+        return mvc.perform(request.with(user(new AppUserDetails(analyst))).with(csrfToken()));
     }
 
     private Map<String, Object> lastAudit() {

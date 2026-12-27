@@ -58,7 +58,10 @@ public class AppUser extends BaseEntity {
         return lockedUntil != null && now.isBefore(lockedUntil);
     }
 
-    /** Counts a wrong password. The fifth one in a row locks the account for 15 minutes. */
+    /**
+     * Counts a login attempt, see {@link LoginAttempts#start}. The fifth one in a row locks the account for
+     * 15 minutes.
+     */
     public void registerFailedLogin(Instant now) {
         failedLoginAttempts++;
         if (failedLoginAttempts >= MAX_FAILED_LOGINS) {

@@ -14,7 +14,6 @@ import bg.tues.vulntrack.common.Role;
 import bg.tues.vulntrack.user.AppUser;
 import bg.tues.vulntrack.user.AppUserDetails;
 import jakarta.servlet.http.Cookie;
-import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -124,6 +123,6 @@ class AccessRulesIT extends PostgresIntegrationTest {
     private static AppUserDetails loggedIn(Role role) {
         AppUser user = new AppUser("user@example.com", "User", "hash", role);
         ReflectionTestUtils.setField(user, "id", 0L);
-        return new AppUserDetails(user, Instant.now());
+        return new AppUserDetails(user);
     }
 }

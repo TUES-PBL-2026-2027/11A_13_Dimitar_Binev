@@ -10,7 +10,6 @@ import bg.tues.vulntrack.common.Role;
 import bg.tues.vulntrack.finding.Finding;
 import bg.tues.vulntrack.user.AppUserDetails;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -103,6 +102,6 @@ class TaskCreationIT extends TaskIntegrationTest {
     private ResultActions create(String address, Long assigneeId) throws Exception {
         return mvc.perform(post(address).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"assigneeId\": " + assigneeId + "}")
-                .with(user(new AppUserDetails(analyst, Instant.now()))).with(csrfToken()));
+                .with(user(new AppUserDetails(analyst))).with(csrfToken()));
     }
 }

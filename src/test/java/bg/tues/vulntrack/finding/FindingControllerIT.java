@@ -21,7 +21,6 @@ import bg.tues.vulntrack.vulnerability.Vulnerability;
 import bg.tues.vulntrack.vulnerability.VulnerabilityRepository;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -169,6 +168,6 @@ class FindingControllerIT extends PostgresIntegrationTest {
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.with(user(new AppUserDetails(analyst, Instant.now()))).with(csrfToken()));
+        return mvc.perform(request.with(user(new AppUserDetails(analyst))).with(csrfToken()));
     }
 }

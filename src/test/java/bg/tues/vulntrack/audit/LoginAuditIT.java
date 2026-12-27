@@ -40,7 +40,8 @@ class LoginAuditIT extends PostgresIntegrationTest {
 
     @AfterEach
     void activateAdmin() {
-        jdbc.update("UPDATE app_user SET active = true WHERE id = ?", adminId);
+        jdbc.update("UPDATE app_user SET active = true, failed_login_attempts = 0, locked_until = NULL"
+                + " WHERE id = ?", adminId);
     }
 
     @Test
@@ -80,6 +81,17 @@ class LoginAuditIT extends PostgresIntegrationTest {
         assertRefused(ADMIN_EMAIL, ADMIN_PASSWORD);
 
         assertThat(onlyNewRecord()).containsEntry("action", "LOGIN_FAILED").containsEntry("actor_id", adminId);
+    }
+
+    @Test
+    void fifthWrongPasswordAlsoRecordsTheLock() {
+        jdbc.update("UPDATE app_user SET failed_login_attempts = 4 WHERE id = ?", adminId);
+
+        assertRefused(ADMIN_EMAIL, "wrong-password");
+        assertRefused(ADMIN_EMAIL, "wrong-password");
+
+        assertThat(jdbc.queryForList("SELECT action FROM audit_log WHERE id > ? ORDER BY id", String.class,
+                lastIdBefore)).containsExactly("LOGIN_FAILED", "ACCOUNT_LOCKED", "LOGIN_FAILED");
     }
 
     @Test

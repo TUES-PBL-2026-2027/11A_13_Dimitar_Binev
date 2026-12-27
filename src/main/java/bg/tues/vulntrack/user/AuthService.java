@@ -2,67 +2,52 @@ package bg.tues.vulntrack.user;
 
 import bg.tues.vulntrack.common.CurrentUser;
 import bg.tues.vulntrack.common.NotFoundException;
-import java.time.Clock;
-import java.util.Optional;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AccountStatusException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
 
     private final AuthenticationManager authenticationManager;
+    private final LoginAttempts loginAttempts;
     private final UserRepository userRepository;
     private final CurrentUser currentUser;
-    private final ApplicationEventPublisher eventPublisher;
-    private final Clock clock;
 
     public AuthService(
-            AuthenticationManager authenticationManager, UserRepository userRepository, CurrentUser currentUser,
-            ApplicationEventPublisher eventPublisher, Clock clock) {
+            AuthenticationManager authenticationManager, LoginAttempts loginAttempts, UserRepository userRepository,
+            CurrentUser currentUser) {
         this.authenticationManager = authenticationManager;
+        this.loginAttempts = loginAttempts;
         this.userRepository = userRepository;
         this.currentUser = currentUser;
-        this.eventPublisher = eventPublisher;
-        this.clock = clock;
     }
 
     /**
      * Checks the email and the password. Throws an AuthenticationException if the login is refused.
-     * The refusal does not roll back the transaction, otherwise the count of wrong passwords and the
-     * audit record would be lost.
+     * Deliberately without a transaction, see {@link LoginAttempts}.
      */
-    @Transactional(noRollbackFor = AuthenticationException.class)
     public Authentication login(String email, String password) {
-        Optional<AppUser> user = userRepository.findByEmailForUpdate(AppUser.normalizeEmail(email));
-        user.ifPresent(this::resetExpiredLock);
-        Long userId = user.map(AppUser::getId).orElse(null);
+        Long userId = userRepository.findByEmail(AppUser.normalizeEmail(email)).map(AppUser::getId).orElse(null);
+        LoginAttempts.Started attempt = null;
         try {
+            if (userId != null) {
+                attempt = loginAttempts.start(userId);
+            }
+            // For an unknown email Spring Security also takes the time of a check and then refuses.
             Authentication authentication = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(email, password));
-            user.ifPresent(AppUser::resetFailedLogins);
-            eventPublisher.publishEvent(new LoginAttempted(userId, true, email));
+            if (attempt == null) {
+                throw new BadCredentialsException("The user was created during the login");
+            }
+            loginAttempts.succeed(attempt, (AppUserDetails) authentication.getPrincipal());
             return authentication;
-        } catch (BadCredentialsException e) {
-            user.ifPresent(found -> found.registerFailedLogin(clock.instant()));
-            eventPublisher.publishEvent(new LoginAttempted(userId, false, email));
+        } catch (BadCredentialsException | AccountStatusException e) {
+            loginAttempts.fail(userId, email, attempt);
             throw e;
-        } catch (AccountStatusException e) {
-            eventPublisher.publishEvent(new LoginAttempted(userId, false, email));
-            throw e;
-        }
-    }
-
-    /** After the 15 minutes the counting starts over; otherwise one more mistake would lock the account again. */
-    private void resetExpiredLock(AppUser user) {
-        if (user.getLockedUntil() != null && !user.isLocked(clock.instant())) {
-            user.resetFailedLogins();
         }
     }
 

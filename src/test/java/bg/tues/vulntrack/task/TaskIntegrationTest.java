@@ -15,7 +15,6 @@ import bg.tues.vulntrack.vulnerability.CvssVectorRepository;
 import bg.tues.vulntrack.vulnerability.Vulnerability;
 import bg.tues.vulntrack.vulnerability.VulnerabilityRepository;
 import java.math.BigDecimal;
-import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,7 +57,7 @@ abstract class TaskIntegrationTest extends PostgresIntegrationTest {
 
     /** For tests that call a service directly, without a request. */
     protected static void logIn(AppUser user) {
-        AppUserDetails details = new AppUserDetails(user, Instant.now());
+        AppUserDetails details = new AppUserDetails(user);
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities()));
     }

@@ -1,6 +1,5 @@
 package bg.tues.vulntrack.user;
 
-import java.time.Clock;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -11,17 +10,15 @@ import org.springframework.stereotype.Service;
 public class AppUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
-    private final Clock clock;
 
-    public AppUserDetailsService(UserRepository userRepository, Clock clock) {
+    public AppUserDetailsService(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.clock = clock;
     }
 
     @Override
     public UserDetails loadUserByUsername(String email) {
         return userRepository.findByEmail(AppUser.normalizeEmail(email))
-                .map(user -> new AppUserDetails(user, clock.instant()))
+                .map(AppUserDetails::new)
                 .orElseThrow(() -> new UsernameNotFoundException("No user with this email"));
     }
 }

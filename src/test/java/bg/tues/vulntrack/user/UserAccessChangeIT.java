@@ -12,7 +12,6 @@ import bg.tues.vulntrack.TestSessions;
 import bg.tues.vulntrack.common.Role;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,14 +44,6 @@ class UserAccessChangeIT extends PostgresIntegrationTest {
     void addAnalyst() {
         admin = userRepository.findByEmail(ADMIN_EMAIL).orElseThrow();
         analyst = userRepository.saveAndFlush(new AppUser("analyst@example.com", "Анна", "hash", Role.ANALYST));
-    }
-
-    /** Sessions are saved in transactions of their own, so the rollback does not remove them. */
-    @AfterEach
-    void deleteSessions() {
-        for (AppUser user : new AppUser[] {admin, analyst}) {
-            sessions.findByPrincipalName(user.getEmail()).keySet().forEach(sessions::deleteById);
-        }
     }
 
     @ParameterizedTest
@@ -113,7 +104,7 @@ class UserAccessChangeIT extends PostgresIntegrationTest {
     }
 
     private Cookie openSession(AppUser user) {
-        return TestSessions.save(sessions, new AppUserDetails(user, Instant.now()), Instant.now());
+        return TestSessions.save(sessions, new AppUserDetails(user), Instant.now());
     }
 
     private void expectLoggedIn(Cookie session, boolean expected) throws Exception {
@@ -122,7 +113,7 @@ class UserAccessChangeIT extends PostgresIntegrationTest {
 
     private ResultActions update(AppUser target, String json) throws Exception {
         return mvc.perform(patch("/api/v1/users/{id}", target.getId())
-                .with(user(new AppUserDetails(admin, Instant.now()))).with(csrfToken())
+                .with(user(new AppUserDetails(admin))).with(csrfToken())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 }

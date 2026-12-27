@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import bg.tues.vulntrack.PostgresIntegrationTest;
 import bg.tues.vulntrack.common.ConflictException;
 import bg.tues.vulntrack.common.Role;
-import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -64,7 +63,7 @@ class LastAdminRaceIT extends PostgresIntegrationTest {
     /** Returns whether the change was accepted. Any other error fails the test. */
     private Callable<Boolean> removal(CyclicBarrier together, AppUser target, UpdateUserRequest request) {
         return () -> {
-            AppUserDetails actor = new AppUserDetails(first, Instant.now());
+            AppUserDetails actor = new AppUserDetails(first);
             SecurityContextHolder.getContext().setAuthentication(
                     UsernamePasswordAuthenticationToken.authenticated(actor, null, actor.getAuthorities()));
             together.await();

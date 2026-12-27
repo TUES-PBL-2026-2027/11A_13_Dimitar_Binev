@@ -15,14 +15,6 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     /** The email must be in lower case, see {@link AppUser#normalizeEmail}. */
     Optional<AppUser> findByEmail(String email);
 
-    /**
-     * Same as {@link #findByEmail}, but other transactions wait for the row until this one ends. Without it,
-     * wrong passwords sent at the same time would all be checked before any of them is counted.
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT u FROM AppUser u WHERE u.email = :email")
-    Optional<AppUser> findByEmailForUpdate(String email);
-
     /** Locks the row, so that two changes at the same time do not overwrite each other. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM AppUser u WHERE u.id = :id")

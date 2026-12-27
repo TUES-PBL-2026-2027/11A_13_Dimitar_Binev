@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import bg.tues.vulntrack.PostgresIntegrationTest;
 import bg.tues.vulntrack.common.Role;
-import java.time.Instant;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -153,7 +152,7 @@ class UserControllerIT extends PostgresIntegrationTest {
         AppUser analyst = userRepository.save(new AppUser("analyst@example.com", "Анна", "hash", Role.ANALYST));
         engineer.update(engineer.getFullName(), engineer.getRole(), false);
 
-        mvc.perform(get(USERS + "/options").with(user(new AppUserDetails(analyst, Instant.now()))))
+        mvc.perform(get(USERS + "/options").with(user(new AppUserDetails(analyst))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].fullName", hasItem("Анна")))
                 .andExpect(jsonPath("$[*].fullName", not(hasItem("Елена Engineer"))))
@@ -204,7 +203,7 @@ class UserControllerIT extends PostgresIntegrationTest {
     }
 
     private ResultActions asAdmin(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.with(user(new AppUserDetails(admin, Instant.now()))).with(csrfToken()));
+        return mvc.perform(request.with(user(new AppUserDetails(admin))).with(csrfToken()));
     }
 
     private Map<String, Object> lastAudit() {
