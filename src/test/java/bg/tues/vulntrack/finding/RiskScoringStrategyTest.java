@@ -9,12 +9,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class RiskScoringStrategyTest {
 
     private final ApplicationContextRunner context = new ApplicationContextRunner().withUserConfiguration(
-            CvssOnlyStrategy.class, AssetWeightedStrategy.class, ExposureAwareStrategy.class);
+            CvssOnlyStrategy.class, AssetWeightedStrategy.class, ExposureAwareStrategy.class,
+            RiskStrategyCheck.class);
 
     @ParameterizedTest
     @CsvSource({
@@ -60,6 +62,14 @@ class RiskScoringStrategyTest {
     void withoutTheSettingTheRiskIsAssetWeighted() {
         context.run(started -> assertThat(started).hasSingleBean(RiskScoringStrategy.class)
                 .hasSingleBean(AssetWeightedStrategy.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"WRONG", "", "CVSS"})
+    void unknownSettingStopsTheStartupAndNamesTheSetting(String value) {
+        context.withPropertyValues("risk.strategy=" + value).run(failed -> assertThat(failed).getFailure()
+                .hasMessageContaining("RISK_STRATEGY")
+                .hasMessageContaining("[CVSS_ONLY, ASSET_WEIGHTED, EXPOSURE_AWARE]"));
     }
 
     private static Asset asset(int criticality, boolean internetFacing) {
